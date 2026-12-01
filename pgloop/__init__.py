@@ -4,7 +4,7 @@ PG-LCA-TEA Framework
 Main package for phosphogypsum life cycle assessment and techno-economic analysis.
 """
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 from pgloop.integrated_assessment import IntegratedAssessmentEngine
 from pgloop.decision.recommender import PathwayRanker
 from pgloop.iodata.datahub import DataHub

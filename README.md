@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![CI](https://github.com/TANG-LAB-WHU/oneLCA-TEA_Phosphogypsum/actions/workflows/test.yml/badge.svg)](https://github.com/TANG-LAB-WHU/oneLCA-TEA_Phosphogypsum/actions/workflows/test.yml)
 [![Inference: llama.cpp](https://img.shields.io/badge/inference-llama.cpp-orange.svg)](https://github.com/ggerganov/llama.cpp)
-[![Version](https://img.shields.io/badge/version-v0.7.0-green.svg)](https://github.com/TANG-LAB-WHU/oneLCA-TEA_Phosphogypsum)
+[![Version](https://img.shields.io/badge/version-v0.8.0-green.svg)](https://github.com/TANG-LAB-WHU/oneLCA-TEA_Phosphogypsum)
 
 **PhosphogypsumBot** is a physics-informed, multimodal intelligent agent framework designed to quantify and mitigate uncertainties in industrial phosphogypsum (PG) valorization, Life Cycle Assessment (LCA), and Techno-Economic Analysis (TEA).
 

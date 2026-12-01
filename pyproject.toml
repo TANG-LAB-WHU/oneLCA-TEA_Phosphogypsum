@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pg-lca-tea"
-version = "0.7.0"
+version = "0.8.0"
 description = "Phosphogypsum Life Cycle Assessment and Techno-Economic Analysis Framework"
 readme = "README.md"
 license = {text = "MIT"}
