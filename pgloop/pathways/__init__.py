@@ -10,6 +10,7 @@ from pgloop.pathways.base_pathway import BasePathway
 from pgloop.pathways.pg_cement import CementPathway
 from pgloop.pathways.pg_chemical_recovery import ChemicalRecoveryPathway
 from pgloop.pathways.pg_construction import ConstructionMaterialsPathway
+from pgloop.pathways.pg_hap_upcycling import HAPHydrothermalPathway
 from pgloop.pathways.pg_ree_extraction import REEExtractionPathway
 from pgloop.pathways.pg_soil_amendment import SoilAmendmentPathway
 from pgloop.pathways.pg_stack_disposal import StackDisposalPathway
@@ -24,6 +25,7 @@ PATHWAYS: Dict[str, Type[BasePathway]] = {
     "PG-ChemReco": ChemicalRecoveryPathway,
     "PG-REEextract": REEExtractionPathway,
     "PG-SulfurAcid": SulfurAcidPathway,
+    "PG-HAP": HAPHydrothermalPathway,
 }
 
 
@@ -48,6 +50,7 @@ __all__ = [
     "ChemicalRecoveryPathway",
     "REEExtractionPathway",
     "SulfurAcidPathway",
+    "HAPHydrothermalPathway",
     "PATHWAYS",
     "get_pathway",
     "list_pathways",

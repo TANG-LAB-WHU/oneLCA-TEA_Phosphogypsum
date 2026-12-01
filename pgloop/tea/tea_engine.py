@@ -194,7 +194,7 @@ class TEAEngine:
 
         for product in products:
             name = product.get("name", "unknown")
-            quantity = product.get("quantity", 0) * (functional_unit_kg / 1000)  # Scale to FU
+            quantity = product.get("quantity", 0) * functional_unit_kg  # kg product per FU (quantities per kg PG)
             price = product.get("price", 0)
 
             revenue = quantity * price
@@ -308,6 +308,8 @@ class TEAEngine:
                 return sum(cf / (1.0 + rate) ** t for t, cf in enumerate(cash_flows))
 
             low, high = -0.9, 5.0
+            while npv_at(high) > 0 and high < 100.0:
+                high *= 2.0
             if npv_at(low) * npv_at(high) <= 0:
                 for _ in range(50):
                     mid = (low + high) / 2.0

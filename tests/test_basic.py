@@ -16,7 +16,8 @@ def test_pathway_registry():
     from pgloop.pathways import list_pathways
 
     pathways = list_pathways()
-    assert len(pathways) == 7
+    assert len(pathways) == 8
+    assert "PG-HAP" in pathways
     assert "PG-Stack" in pathways
     assert "PG-CementProd" in pathways
     assert "PG-SulfurAcid" in pathways
