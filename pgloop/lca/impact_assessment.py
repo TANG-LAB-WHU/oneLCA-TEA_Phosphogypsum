@@ -79,12 +79,24 @@ class ImpactAssessment:
             cf = factors.get(f"soil_{name}", factors.get(name, 0))
             total += quantity * cf
 
-        # Avoided products (negative contribution)
+        # Upstream embodied impacts from material & energy inputs (open-access background LCI)
+        for inp in inventory.get("inputs", []):
+            name = inp.get("name", "").lower()
+            quantity = inp.get("quantity", 0)
+            if not name or quantity == 0:
+                continue
+            bg_cf = self.cf.get_background_factor(category, name)
+            total += quantity * bg_cf
+
+        # Avoided products (negative contribution — symmetric open-access background credit)
         for avoided in inventory.get("avoided_products", []):
             name = avoided.get("name", "").lower()
             quantity = avoided.get("quantity", 0)
-
-            cf = factors.get(f"avoided_{name}", 0)
+            if not name or quantity == 0:
+                continue
+            cf = factors.get(f"avoided_{name}", 0.0)
+            if cf == 0.0:
+                cf = self.cf.get_background_factor(category, name)
             total -= quantity * cf  # Subtract avoided impacts
 
         return total

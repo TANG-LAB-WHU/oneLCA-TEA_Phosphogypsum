@@ -42,6 +42,9 @@ class ChemicalRecoveryPathway(BasePathway):
         lci.add_input("Electricity", p["energy_kwh_per_t"] / 1000, "kWh")
         lci.add_output("Ammonium sulfate", p["ammonium_sulfate_yield"], "kg")
         lci.add_output("Calcium carbonate", p["caco3_yield"], "kg")
+        # System expansion (ISO 14044 substitution credits for co-products)
+        lci.add_avoided_product("Ammonium sulfate", p["ammonium_sulfate_yield"], "kg")
+        lci.add_avoided_product("Calcium carbonate", p["caco3_yield"], "kg")
         return lci
 
     def get_capex_data(self) -> Dict:

@@ -214,19 +214,39 @@ class CharacterizationFactors:
         },
     }
 
-    def __init__(self, config_path: Optional[Path] = None):
+    def __init__(
+        self,
+        config_path: Optional[Path] = None,
+        grid_scenario: Optional[str] = None,
+    ):
         """
-        Initialize characterization factors.
+        Initialize characterization factors and open-access background LCI factors.
 
         Args:
-            config_path: Path to custom factors configuration
+            config_path: Path to configuration directory (defaults to project config/)
+            grid_scenario: Optional electricity grid scenario (e.g. 'china_national_2023',
+                'china_coal_2023', 'china_green_2035')
         """
-        self.factors = self.DEFAULT_FACTORS.copy()
-        self.normalization = self.NORMALIZATION_FACTORS.copy()
+        self.factors = {k: dict(v) for k, v in self.DEFAULT_FACTORS.items()}
+        self.normalization = {k: dict(v) for k, v in self.NORMALIZATION_FACTORS.items()}
+        self.background_flows: Dict[str, Dict] = {}
+        self.background_metadata: Dict = {}
+        self.grid_scenarios: Dict[str, Dict] = {}
+        self.active_grid_scenario: str = grid_scenario or "china_national_2023"
 
-        # Load custom factors if provided
-        if config_path:
-            self._load_custom_factors(config_path)
+        resolved_cfg = config_path
+        if resolved_cfg is None or not Path(resolved_cfg).exists():
+            project_cfg = Path(__file__).resolve().parent.parent.parent / "config"
+            if project_cfg.exists():
+                resolved_cfg = project_cfg
+
+        if resolved_cfg is not None:
+            resolved_cfg = Path(resolved_cfg)
+            self._load_custom_factors(resolved_cfg)
+            self._load_background_factors(resolved_cfg)
+
+        if grid_scenario:
+            self.set_grid_scenario(grid_scenario)
 
     def _load_custom_factors(self, config_path: Path) -> None:
         """Load custom characterization factors from config."""
@@ -236,21 +256,81 @@ class CharacterizationFactors:
             try:
                 import yaml
 
-                with open(factors_file, "r") as f:
+                with open(factors_file, "r", encoding="utf-8") as f:
                     custom = yaml.safe_load(f)
                     if custom:
                         for category, factors in custom.items():
-                            if category in self.factors:
+                            if category in self.factors and isinstance(factors, dict):
                                 self.factors[category].update(factors)
             except ImportError:
-                # Try JSON fallback
                 factors_file = config_path / "impact_factors.json"
                 if factors_file.exists():
-                    with open(factors_file, "r") as f:
+                    with open(factors_file, "r", encoding="utf-8") as f:
                         custom = json.load(f)
                         for category, factors in custom.items():
-                            if category in self.factors:
+                            if category in self.factors and isinstance(factors, dict):
                                 self.factors[category].update(factors)
+
+    def _load_background_factors(self, config_path: Path) -> None:
+        """Load open-access background LCI factors (MEE/CPCD/Idemat/USLCI/ELCD)."""
+        bg_file = config_path / "background_factors.yaml"
+        if not bg_file.exists():
+            return
+        try:
+            import yaml
+
+            with open(bg_file, "r", encoding="utf-8") as f:
+                payload = yaml.safe_load(f) or {}
+        except Exception:
+            return
+
+        self.background_metadata = payload.get("metadata", {}) or {}
+        self.grid_scenarios = payload.get("grid_scenarios", {}) or {}
+        raw_flows = payload.get("flows", {}) or {}
+        self.background_flows = {
+            str(k).strip().lower(): v for k, v in raw_flows.items() if isinstance(v, dict)
+        }
+        if self.background_metadata.get("default_grid_scenario") and not self.active_grid_scenario:
+            self.active_grid_scenario = str(self.background_metadata["default_grid_scenario"])
+
+    def set_grid_scenario(self, scenario_name: str) -> None:
+        """Switch active electricity grid background factor scenario."""
+        if scenario_name not in self.grid_scenarios:
+            raise ValueError(
+                f"Unknown grid scenario '{scenario_name}'. Available: {sorted(self.grid_scenarios.keys())}"
+            )
+        self.active_grid_scenario = scenario_name
+        scenario_data = self.grid_scenarios[scenario_name]
+        elec_entry = self.background_flows.setdefault("electricity", {"unit": "kWh", "impacts": {}})
+        impacts = dict(elec_entry.get("impacts") or {})
+        for cat in self.CATEGORIES:
+            if cat in scenario_data:
+                impacts[cat] = float(scenario_data[cat])
+        elec_entry["impacts"] = impacts
+        if "source" in scenario_data:
+            elec_entry["source"] = scenario_data["source"]
+
+    def get_background_factor(self, category: str, flow_name: str) -> float:
+        """Return open-access upstream/avoided background impact factor for a flow."""
+        key = flow_name.strip().lower()
+        entry = self.background_flows.get(key)
+        if entry is None:
+            for k, v in self.background_flows.items():
+                if k in key or key in k:
+                    entry = v
+                    break
+        if not entry:
+            return 0.0
+        impacts = entry.get("impacts") or {}
+        return float(impacts.get(category, 0.0))
+
+    def get_background_sources(self) -> Dict:
+        """Return metadata summary of loaded open-access background LCI databases."""
+        return {
+            "active_grid_scenario": self.active_grid_scenario,
+            "loaded_flow_count": len(self.background_flows),
+            "primary_sources": self.background_metadata.get("primary_sources", []),
+        }
 
     def get_factors(self, category: str) -> Dict[str, float]:
         """

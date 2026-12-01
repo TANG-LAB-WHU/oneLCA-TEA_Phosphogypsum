@@ -74,6 +74,10 @@ class SulfurAcidPathway(BasePathway):
         lci.add_output("Sulfur", p["sulfur_yield"], "kg")
         lci.add_output("Calcium oxide residue", p["clinker_yield"], "kg")
 
+        # System expansion (ISO 14044 substitution credits for co-products)
+        lci.add_avoided_product("Sulfuric acid", p["sulfuric_acid_yield"], "kg")
+        lci.add_avoided_product("Cement clinker", p["clinker_yield"], "kg")
+
         # Emissions
         lci.add_emission("CO2", p["co2_emissions_kg_per_t"] / 1000.0, "kg", "air")
         lci.add_emission("Water vapor", p["moisture_fraction"], "kg", "air")

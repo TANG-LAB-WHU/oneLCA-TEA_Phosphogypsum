@@ -59,16 +59,28 @@ class LCAEngine:
         "resource_depletion",  # kg Sb-eq
     ]
 
-    def __init__(self, config_path: Optional[Path] = None):
+    def __init__(
+        self,
+        config_path: Optional[Path] = None,
+        grid_scenario: Optional[str] = None,
+    ):
         """
         Initialize the LCA engine.
 
         Args:
             config_path: Path to configuration files
+            grid_scenario: Optional electricity grid scenario ('china_national_2023',
+                'china_coal_2023', 'china_green_2035')
         """
         self.config_path = config_path or Path("./config")
-        self.characterization = CharacterizationFactors(self.config_path)
+        self.characterization = CharacterizationFactors(
+            self.config_path, grid_scenario=grid_scenario
+        )
         self.impact_assessment = ImpactAssessment(self.characterization)
+
+    def set_grid_scenario(self, scenario_name: str) -> None:
+        """Switch active electricity grid background factor scenario for sensitivity analysis."""
+        self.characterization.set_grid_scenario(scenario_name)
 
     def get_indicator_unit(self, category: str) -> str:
         """
@@ -124,6 +136,7 @@ class LCAEngine:
             metadata={
                 "country": getattr(pathway, "country", "global"),
                 "year": getattr(pathway, "year", 2024),
+                "background_sources": self.characterization.get_background_sources(),
             },
         )
 

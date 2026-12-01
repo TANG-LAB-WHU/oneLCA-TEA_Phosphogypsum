@@ -1,0 +1,327 @@
+# =============================================================================
+# Open-Access Background LCI Factors (Zero-License Ecoinvent Alternative)
+# =============================================================================
+# Designed for ISO 14040/14044 compatibility when foreground LCI is mined from
+# phosphogypsum literature and background flows are anchored to open-access
+# national & public LCI databases:
+#   - MEE 2023/2024: Ministry of Ecology and Environment of China official
+#     National Electricity Carbon Footprint Factors (0.6205 kgCO2e/kWh national,
+#     0.9440 kgCO2e/kWh coal power).
+#   - CPCD: China Products Carbon Footprint Factors Database (lca.cityghg.com).
+#   - Idemat 2025: TU Delft SIMF Open-Access LCI (CC BY-NC).
+#   - USLCI / Federal LCA Commons & ELCD 3.2: Public multi-impact LCI datasets.
+#
+# IMPORTANT BOUNDARY RULE (No Double-Counting):
+#   - Fuels whose direct combustion CO2 is explicitly modeled in foreground
+#     `emissions_air` (Natural gas, Diesel, Coal) carry UPSTREAM (Well-to-Tank)
+#     factors only.
+#   - Electricity, Steam, Chemicals, Binders, Water, and Avoided Products carry
+#     full cradle-to-gate factors.
+# =============================================================================
+
+metadata:
+  schema_version: "1.0"
+  default_region: "China"
+  default_grid_scenario: "china_national_2023"
+  primary_sources:
+    - name: "MEE China Electricity Carbon Footprint Factors"
+      year: 2025
+      url: "https://www.mee.gov.cn/xxgk2018/xxgk/xxgk01/202501/W020250123519612367413.pdf"
+    - name: "CPCD (China Products Carbon Footprint Factors Database)"
+      year: 2024
+      url: "https://lca.cityghg.com/"
+    - name: "Idemat 2025 (TU Delft SIMF Open-Access LCI)"
+      year: 2025
+      url: "https://www.ecocostsvalue.com/data-tools-books/"
+    - name: "USLCI / Federal LCA Commons"
+      year: 2025
+      url: "https://www.lcacommons.gov/"
+    - name: "ELCD 3.2 (European Reference Life Cycle Database)"
+      year: 2018
+      url: "https://nexus.openlca.org/database/ELCD"
+
+grid_scenarios:
+  china_national_2023:
+    climate_change: 0.6205
+    acidification: 0.0028
+    eutrophication_fresh: 0.00018
+    eutrophication_marine: 0.00042
+    particulate_matter: 3.1e-8
+    resource_depletion: 2.5e-7
+    source: "MEE/NBS/NEA China 2023 National Average Electricity CF (2025-01)"
+  china_coal_2023:
+    climate_change: 0.9440
+    acidification: 0.0046
+    eutrophication_fresh: 0.00028
+    eutrophication_marine: 0.00065
+    particulate_matter: 5.2e-8
+    resource_depletion: 3.8e-7
+    source: "MEE/NBS/NEA China 2023 Coal Power CF (2025-01)"
+  china_green_2035:
+    climate_change: 0.2500
+    acidification: 0.0011
+    eutrophication_fresh: 0.00008
+    eutrophication_marine: 0.00018
+    particulate_matter: 1.3e-8
+    resource_depletion: 1.8e-7
+    source: "Decarbonized China Grid Scenario (Sensitivity Benchmark)"
+
+flows:
+  # --- Waste Feedstock (Cutoff Approach: Zero Upstream Burden) ---
+  phosphogypsum:
+    unit: "kg"
+    boundary: "cutoff_waste_feedstock"
+    source: "ISO 14044 Cutoff Allocation"
+    year: 2024
+    impacts:
+      climate_change: 0.0
+
+  # --- Energy Carriers ---
+  electricity:
+    unit: "kWh"
+    boundary: "cradle_to_gate"
+    source: "MEE China 2023 National Electricity CF + CPCD/ELCD multi-impact"
+    year: 2025
+    region: "China"
+    impacts:
+      climate_change: 0.6205
+      acidification: 0.0028
+      eutrophication_fresh: 0.00018
+      eutrophication_marine: 0.00042
+      particulate_matter: 3.1e-8
+      resource_depletion: 2.5e-7
+
+  natural gas:
+    unit: "MJ"
+    boundary: "well_to_tank_upstream_only"
+    source: "USLCI / ELCD 3.2 (combustion CO2 modeled in foreground)"
+    year: 2024
+    impacts:
+      climate_change: 0.0110
+      acidification: 0.00006
+      eutrophication_marine: 0.000015
+      particulate_matter: 4.0e-10
+      resource_depletion: 1.0e-8
+
+  diesel:
+    unit: "kg"
+    boundary: "well_to_tank_upstream_only"
+    source: "CPCD / USLCI (tailpipe combustion CO2 modeled in foreground)"
+    year: 2024
+    impacts:
+      climate_change: 0.6200
+      acidification: 0.0035
+      eutrophication_marine: 0.00045
+      particulate_matter: 2.2e-8
+      resource_depletion: 1.2e-6
+
+  coal:
+    unit: "kg"
+    boundary: "well_to_tank_upstream_only"
+    source: "CPCD / USLCI (kiln combustion/reduction CO2 modeled in foreground)"
+    year: 2024
+    impacts:
+      climate_change: 0.1800
+      acidification: 0.0012
+      eutrophication_fresh: 0.00009
+      particulate_matter: 1.8e-8
+      resource_depletion: 4.0e-7
+
+  heat (steam):
+    unit: "MJ"
+    boundary: "cradle_to_gate"
+    source: "CPCD / USLCI Industrial Steam"
+    year: 2024
+    impacts:
+      climate_change: 0.0850
+      acidification: 0.00035
+      eutrophication_marine: 0.00005
+      particulate_matter: 4.5e-9
+      resource_depletion: 3.5e-8
+
+  # --- Bulk Chemicals & Reagents ---
+  sulfuric acid:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Idemat 2025 / CPCD Industrial H2SO4 (98%)"
+    year: 2025
+    impacts:
+      climate_change: 0.1450
+      acidification: 0.0125
+      eutrophication_fresh: 0.00005
+      particulate_matter: 2.8e-8
+      resource_depletion: 3.2e-6
+
+  ammonia:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "CPCD / Idemat 2025 Liquid Ammonia (China coal/gas mix)"
+    year: 2025
+    impacts:
+      climate_change: 2.8500
+      acidification: 0.0140
+      eutrophication_marine: 0.0022
+      particulate_matter: 7.5e-8
+      resource_depletion: 2.1e-6
+
+  sodium hydroxide:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Idemat 2025 / CPCD Chlor-alkali NaOH (100%)"
+    year: 2025
+    impacts:
+      climate_change: 1.3200
+      acidification: 0.0062
+      eutrophication_fresh: 0.00032
+      particulate_matter: 4.8e-8
+      resource_depletion: 4.5e-6
+
+  co2 (captured):
+    unit: "kg"
+    boundary: "capture_compression_only"
+    source: "AssessCCUS / USLCI Industrial Point-Source CO2 Capture"
+    year: 2024
+    impacts:
+      climate_change: 0.1200
+      acidification: 0.0004
+      particulate_matter: 4.0e-9
+
+  # --- Construction & Mineral Inputs ---
+  cement binder:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "CPCD / Idemat 2025 Portland Cement (CEM I / P.O 42.5)"
+    year: 2025
+    impacts:
+      climate_change: 0.8200
+      acidification: 0.0024
+      eutrophication_marine: 0.00055
+      particulate_matter: 3.4e-8
+      resource_depletion: 1.1e-6
+
+  silica-alumina additives:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Idemat 2025 / ELCD Clay & Silica Additive"
+    year: 2025
+    impacts:
+      climate_change: 0.0450
+      acidification: 0.00022
+      particulate_matter: 6.5e-9
+      resource_depletion: 2.0e-7
+
+  water:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "ELCD 3.2 / USLCI Industrial Tap Water"
+    year: 2024
+    impacts:
+      climate_change: 0.00035
+      acidification: 0.0000018
+      eutrophication_fresh: 0.0000002
+
+  process water:
+    unit: "m3"
+    boundary: "cradle_to_gate"
+    source: "ELCD 3.2 / USLCI Industrial Process Water (1 m3 = 1000 kg)"
+    year: 2024
+    impacts:
+      climate_change: 0.3500
+      acidification: 0.0018
+      eutrophication_fresh: 0.0002
+
+  # --- Avoided Products (Substitution Credits — Identical Open-Access Boundary) ---
+  natural gypsum:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Idemat 2025 / USLCI Mined Natural Gypsum"
+    year: 2025
+    impacts:
+      climate_change: 0.0250
+      acidification: 0.00015
+      particulate_matter: 5.5e-9
+      resource_depletion: 1.0e-6
+
+  natural aggregate:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Idemat 2025 / ELCD Crushed Gravel & Natural Aggregate"
+    year: 2025
+    impacts:
+      climate_change: 0.0085
+      acidification: 0.00006
+      particulate_matter: 3.2e-9
+      resource_depletion: 3.5e-7
+
+  agricultural lime:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Agribalyse 3.2 Core / USLCI Agricultural Limestone"
+    year: 2025
+    impacts:
+      climate_change: 0.0480
+      acidification: 0.00025
+      particulate_matter: 7.0e-9
+      resource_depletion: 4.5e-7
+
+  cement clinker:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "CPCD / Idemat 2025 Portland Cement Clinker"
+    year: 2025
+    impacts:
+      climate_change: 0.8900
+      acidification: 0.0026
+      eutrophication_marine: 0.00060
+      particulate_matter: 3.8e-8
+      resource_depletion: 1.2e-6
+
+  ammonium sulfate:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Idemat 2025 / Agribalyse 3.2 Core Ammonium Sulfate Fertilizer"
+    year: 2025
+    impacts:
+      climate_change: 1.1500
+      acidification: 0.0085
+      eutrophication_marine: 0.0018
+      particulate_matter: 3.9e-8
+      resource_depletion: 1.5e-6
+
+  calcium carbonate:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Idemat 2025 / ELCD 3.2 Industrial Calcium Carbonate (CaCO3)"
+    year: 2025
+    impacts:
+      climate_change: 0.0450
+      acidification: 0.00020
+      particulate_matter: 6.0e-9
+      resource_depletion: 4.0e-7
+
+  diammonium phosphate:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Chai et al. (Carbon Balance Manage, 2019) China DAP average (10.3 kg CO2-eq/kg N * 0.18 N) + CPCD/Idemat multi-impact"
+    year: 2025
+    region: "China"
+    impacts:
+      climate_change: 1.8540
+      acidification: 0.0115
+      eutrophication_fresh: 0.00085
+      eutrophication_marine: 0.0019
+      particulate_matter: 6.2e-8
+      resource_depletion: 3.4e-6
+
+  hydroxyapatite:
+    unit: "kg"
+    boundary: "cradle_to_gate"
+    source: "Conservative stoichiometric cradle-to-gate synthetic HAP (10 Ca(OH)2 + 6 H3PO4 wet-chemical precipitation + thermal drying)"
+    year: 2025
+    impacts:
+      climate_change: 2.4500
+      acidification: 0.0145
+      eutrophication_fresh: 0.00070
+      eutrophication_marine: 0.0012
+      particulate_matter: 7.2e-8
+      resource_depletion: 4.2e-6
