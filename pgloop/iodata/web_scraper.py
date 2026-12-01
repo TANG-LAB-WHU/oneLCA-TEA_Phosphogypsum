@@ -6,8 +6,15 @@ Scrapes phosphogypsum related data from regulatory and news sites.
 
 from typing import List, Optional
 
-import requests
-from bs4 import BeautifulSoup
+try:
+    import requests
+except ImportError:  # pragma: no cover - optional scraping dependency
+    requests = None
+
+try:
+    from bs4 import BeautifulSoup
+except ImportError:  # pragma: no cover - optional scraping dependency
+    BeautifulSoup = None
 
 
 class WebScraper:
@@ -18,6 +25,8 @@ class WebScraper:
 
     def scrape_url(self, url: str) -> Optional[str]:
         """Fetch content from a URL."""
+        if requests is None:
+            raise ImportError("requests is required for WebScraper.scrape_url")
         try:
             response = requests.get(url, headers=self.headers, timeout=10)
             response.raise_for_status()
@@ -28,6 +37,8 @@ class WebScraper:
 
     def extract_text(self, html: str) -> str:
         """Extract plain text from HTML."""
+        if BeautifulSoup is None:
+            raise ImportError("beautifulsoup4 is required for WebScraper.extract_text")
         soup = BeautifulSoup(html, "html.parser")
         # Remove script and style elements
         for script in soup(["script", "style"]):
@@ -36,6 +47,8 @@ class WebScraper:
 
     def find_links(self, html: str, keyword: str = "phosphogypsum") -> List[str]:
         """Find links containing a keyword."""
+        if BeautifulSoup is None:
+            raise ImportError("beautifulsoup4 is required for WebScraper.find_links")
         soup = BeautifulSoup(html, "html.parser")
         links = []
         for a in soup.find_all("a", href=True):

@@ -15,6 +15,7 @@ def extract_first(pattern: str, text: str, file_label: str) -> str:
 def main() -> int:
     pyproject_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     settings_text = (ROOT / "config" / "settings.yaml").read_text(encoding="utf-8")
+    init_text = (ROOT / "pgloop" / "__init__.py").read_text(encoding="utf-8")
     dashboard_text = (ROOT / "pgloop" / "visualization" / "dashboard.py").read_text(
         encoding="utf-8"
     )
@@ -29,15 +30,26 @@ def main() -> int:
         settings_text,
         "config/settings.yaml",
     )
-    dashboard_version = extract_first(
-        r"PG-LCA-TEA v([0-9]+\.[0-9]+\.[0-9]+)",
-        dashboard_text,
-        "pgloop/visualization/dashboard.py",
+    init_version = extract_first(
+        r'^__version__\s*=\s*"([^"]+)"',
+        init_text,
+        "pgloop/__init__.py",
     )
+
+    # dashboard.py either imports __version__ dynamically from pgloop or embeds a literal version
+    if re.search(r"from\s+pgloop\s+import\s+[^\n]*__version__", dashboard_text):
+        dashboard_version = init_version
+    else:
+        dashboard_version = extract_first(
+            r"PG-LCA-TEA v([0-9]+\.[0-9]+\.[0-9]+)",
+            dashboard_text,
+            "pgloop/visualization/dashboard.py",
+        )
 
     versions = {
         "pyproject.toml": pyproject_version,
         "config/settings.yaml": settings_version,
+        "pgloop/__init__.py": init_version,
         "pgloop/visualization/dashboard.py": dashboard_version,
     }
 
