@@ -35,6 +35,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 from pgloop.iodata import IngestionRegistry, PDFParser  # noqa: E402
 from pgloop.knowledge import LightRAGEngine, LLMExtractor, PhosphogypsumKG  # noqa: E402
+from pgloop.knowledge.llm_extractor import count_populated_fields, is_empty_extraction  # noqa: E402
 from pgloop.knowledge.parameter_ranges import build_parameter_ranges_from_extracted  # noqa: E402
 
 # Optional RAGAnything support
@@ -259,12 +260,18 @@ def step2_build_rag_index(limit: int = None, engine: str = "lightrag"):
     return results
 
 
-def step3_extract_structured_data(limit: int = None, engine: str = "lightrag"):
+def step3_extract_structured_data(
+    limit: int = None,
+    engine: str = "lightrag",
+    retry_empty: bool = True,
+    force: bool = False,
+    table_first: bool = True,
+):
     """
     Step 3: Extract Structured Data using LLM
 
     Uses the configured OpenAI-compatible LLM to extract composition, technology,
-    LCI, and cost data.
+    LCI, cost, and policy data with table-first routing and empty-JSON retry.
     """
     print("\n" + "=" * 60)
     print("   STEP 3: LLM DATA EXTRACTION")
@@ -275,17 +282,16 @@ def step3_extract_structured_data(limit: int = None, engine: str = "lightrag"):
     print(
         f"LLM: {os.getenv('LLM_BASE_URL', 'http://127.0.0.1:11434/v1')} (model={extractor.model})"
     )
-    print(f"RAG Engine: {engine}")
+    print(
+        f"RAG Engine: {engine} | Table-first: {table_first} | "
+        f"Retry empty: {retry_empty} | Force: {force}"
+    )
 
-    # Get parsed files based on engine
     if engine == "raganything":
-        # RAGAnything stores parsed files in:
-        # raganything_db/parsed/{doc_name}/hybrid_auto/{doc_name}.md
         source_dir = RAGANYTHING_DIR / "parsed"
         md_files = list(source_dir.glob("**/hybrid_auto/*.md"))
         print(f"Source: {source_dir} (nested)")
     else:
-        # LightRAG reads Markdown recursively because MinerU outputs nested auto/ directories.
         source_dir = PARSED_DIR
         md_files = sorted(source_dir.rglob("*.md"))
         print(f"Source: {source_dir} (recursive)")
@@ -299,44 +305,96 @@ def step3_extract_structured_data(limit: int = None, engine: str = "lightrag"):
 
     extraction_types = ["composition", "technology", "lci", "cost", "policy"]
     all_results = {}
+    skipped_count = 0
+    retried_empty_count = 0
+    non_empty_count = 0
 
     for i, md_path in enumerate(md_files, 1):
-        # Result file path
         output_path = EXTRACTED_DIR / f"{md_path.stem}_extracted.json"
+        existing: dict = {}
+        types_to_extract = list(extraction_types)
 
-        # IDEMPOTENCY: Check if already extracted
-        if output_path.exists():
-            print(f"\n[{i}/{len(md_files)}] ⏭ Skipping: {md_path.name[:40]} (already extracted)")
+        # Per-category smart idempotency: preserve populated categories, retry missing/empty ones
+        if output_path.exists() and not force:
             try:
                 with open(output_path, "r", encoding="utf-8") as f:
-                    all_results[md_path.name] = json.load(f)
-                continue
+                    loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    existing = loaded
+                if retry_empty:
+                    missing_types = [
+                        etype
+                        for etype in extraction_types
+                        if is_empty_extraction(existing.get(etype))
+                    ]
+                    if not missing_types:
+                        skipped_count += 1
+                        non_empty_count += 1
+                        print(
+                            f"\n[{i}/{len(md_files)}] ⏭ Skipping: {md_path.name[:40]} "
+                            f"(all {len(extraction_types)} categories populated, "
+                            f"{count_populated_fields(existing)} fields)"
+                        )
+                        all_results[md_path.name] = existing
+                        continue
+                    types_to_extract = missing_types
+                    retried_empty_count += 1
+                    print(
+                        f"\n[{i}/{len(md_files)}] ↻ Re-extracting {len(missing_types)} "
+                        f"empty/missing categories ({', '.join(missing_types)}) for: "
+                        f"{md_path.name[:40]}..."
+                    )
+                else:
+                    skipped_count += 1
+                    if not is_empty_extraction(existing):
+                        non_empty_count += 1
+                    print(
+                        f"\n[{i}/{len(md_files)}] ⏭ Skipping: {md_path.name[:40]} "
+                        f"(already extracted, {count_populated_fields(existing)} fields)"
+                    )
+                    all_results[md_path.name] = existing
+                    continue
             except (json.JSONDecodeError, OSError):
-                print("    (Failed to load existing file, re-extracting...)")
-
-        print(f"\n[{i}/{len(md_files)}] Extracting from: {md_path.name[:40]}...")
+                retried_empty_count += 1
+                print(
+                    f"\n[{i}/{len(md_files)}] ↻ Corrupt existing JSON, re-extracting: "
+                    f"{md_path.name[:40]}..."
+                )
+        else:
+            print(f"\n[{i}/{len(md_files)}] Extracting from: {md_path.name[:40]}...")
 
         try:
-            results = extractor.extract_from_document(md_path, extraction_types)
+            results = extractor.extract_from_document(
+                md_path, types_to_extract, table_first=table_first
+            )
 
-            extracted_data = {}
+            extracted_data = dict(existing) if (retry_empty and not force) else {}
             for etype, result in results.items():
                 if result.success:
                     extracted_data[etype] = result.data
-                    print(f"    ✓ {etype}: {len(result.data)} items")
+                    populated = count_populated_fields(result.data)
+                    print(
+                        f"    ✓ {etype}: {populated} populated fields "
+                        f"({getattr(result, 'response_format_used', 'ok')})"
+                    )
                 else:
                     print(f"    ✗ {etype}: {result.errors}")
 
             with open(output_path, "w", encoding="utf-8") as f:
                 json.dump(extracted_data, f, indent=2, ensure_ascii=False)
 
+            if not is_empty_extraction(extracted_data):
+                non_empty_count += 1
             all_results[md_path.name] = extracted_data
 
         except Exception as e:
             print(f"    ✗ Error: {e}")
 
     print(f"\n{'=' * 40}")
-    print(f"Extracted data from {len(all_results)} documents")
+    print(
+        f"Extracted {len(all_results)} documents "
+        f"(non-empty: {non_empty_count}, skipped: {skipped_count}, retried_empty: {retried_empty_count})"
+    )
     return all_results
 
 
@@ -445,7 +503,13 @@ def step5_build_knowledge_graph():
 
 
 def run_pipeline(
-    steps: list, parser_type: str = "pymupdf", limit: int = None, engine: str = "lightrag"
+    steps: list,
+    parser_type: str = "pymupdf",
+    limit: int = None,
+    engine: str = "lightrag",
+    retry_empty: bool = True,
+    force: bool = False,
+    table_first: bool = True,
 ):
     """Run the complete pipeline or specific steps."""
 
@@ -459,7 +523,6 @@ def run_pipeline(
     results = {}
 
     if "parse" in steps or "all" in steps:
-        # Skip STEP 1 if using RAGAnything as it handles parsing internally
         if engine == "raganything":
             print(
                 "\n[SKIP] Explicit Step 1 (Parse) is skipped because "
@@ -472,7 +535,13 @@ def run_pipeline(
         results["index"] = step2_build_rag_index(limit, engine)
 
     if "extract" in steps or "all" in steps:
-        results["extract"] = step3_extract_structured_data(limit, engine)
+        results["extract"] = step3_extract_structured_data(
+            limit=limit,
+            engine=engine,
+            retry_empty=retry_empty,
+            force=force,
+            table_first=table_first,
+        )
 
     if "ranges" in steps or "all" in steps:
         results["ranges"] = step4_build_parameter_ranges(limit)
@@ -516,11 +585,34 @@ def main():
         default="lightrag",
         help="RAG engine to use (default: lightrag)",
     )
+    parser.add_argument(
+        "--no-retry-empty",
+        action="store_true",
+        help="Do not automatically re-extract existing empty or all-null JSON files",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Force re-extraction of all documents in Step 3",
+    )
+    parser.add_argument(
+        "--no-table-first",
+        action="store_true",
+        help="Disable table-first routing and send full document text to LLM",
+    )
 
     args = parser.parse_args()
 
     steps = [args.step] if args.step != "all" else ["all"]
-    run_pipeline(steps, args.parser, args.limit, args.engine)
+    run_pipeline(
+        steps,
+        args.parser,
+        args.limit,
+        args.engine,
+        retry_empty=not args.no_retry_empty,
+        force=args.force,
+        table_first=not args.no_table_first,
+    )
 
 
 if __name__ == "__main__":
