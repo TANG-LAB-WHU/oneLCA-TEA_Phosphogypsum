@@ -40,15 +40,21 @@ Rigorous mathematical, physical, and economic modeling underpinning the pathway 
     *   Conventional Life Cycle Costing (CLCC) and Societal Life Cycle Costing (SLCC) with shadow pricing.
     *   CAPEX, OPEX, and revenue breakdowns.
 
-### 5. Physics-Informed VPM (Valorization Pathway Module) Systems
+### 5. Physics-Informed VPM (Valorization Pathway Module) & Full 7-Pathway Alignment
 > **VPM Definition**: **VPM** stands for **Valorization Pathway Module**. It serves as the standardized, physics-constrained software abstraction for individual industrial phosphogypsum valorization routes. Each VPM strictly defines governing reaction kinetics, mass/energy conservation equations, input energy vectors $U_{in}$ (Heat, Work, Money), and NORM radionuclide partition boundaries.
 
-Detailed explanation of physical kinetics, thermodynamics, and mass transfer governing equations for each chemical pathway:
-*   **[B1 VPM_carbothermic_reduction: Carbothermic Reduction](vpm_b1_carbothermic_reduction.md)**: Thermochemical reduction kinetics of PG to recover sulfuric acid and cement clinker.
-*   **[B2 VPM_hydration: Hydration & Ettringite](vpm_b2_hydration_ettringite.md)**: Curing hydration kinetics, crystallization-pressure, and structural solidification parameters.
-*   **[B3 VPM_ammono_carbonation: Ammonium Carbonation](vpm_b3_ammono_carbonation.md)**: Three-phase Merseburg process kinetics, gas dissolution, and carbon mineral sequestration.
-*   **[B4 VPM_alpha_hemihydrate: α-Hemihydrate Calcination](vpm_b4_alpha_hemihydrate.md)**: Hydrothermal phase crystallization kinetics and crystal aspect ratio modifiers.
-*   **[B5 VPM_ree_extraction: Rare Earth Element Acid Leaching](vpm_b5_ree_extraction.md)**: Shrinking core diffusion model for selective acid leaching of REEs from PG.
+All **8 pathways** (`B0` baseline + `B1`–`B7` valorization routes) are documented below:
+
+| ID | Documentation | Evaluated Pathway Code | Python Implementation (`vpm_class`) |
+| :--- | :--- | :--- | :--- |
+| **B0** | **[VPM_stack_disposal: Engineered Stack Disposal (Baseline)](vpm_b0_PG-Stack_stack_disposal.md)** | `PG-Stack` | `StackDisposalPathway` (`vpm_class = None`, static baseline) |
+| **B1** | **[VPM_carbothermic_reduction: Carbothermic Reduction](vpm_b1_PG-SulfurAcid_carbothermic_reduction.md)** | `PG-SulfurAcid` | `SulfurAcidPathway` (`CarbothermicVPM`) |
+| **B2** | **[VPM_hydration: Hydration & Ettringite](vpm_b2_PG-ConstructMat_hydration_ettringite.md)** | `PG-ConstructMat` | `ConstructionMaterialsPathway` (`HydrationVPM`) |
+| **B3** | **[VPM_ammono_carbonation: Ammonium Carbonation](vpm_b3_PG-ChemReco_ammono_carbonation.md)** | `PG-ChemReco` | `ChemicalRecoveryPathway` (`AmmonoCarbonationVPM`) |
+| **B4** | **[VPM_alpha_hemihydrate: α-Hemihydrate Calcination](vpm_b4_PG-CementProd_alpha_hemihydrate.md)** | `PG-CementProd` | `CementPathway` (`AlphaHemihydrateVPM` — note: pathway LCI models cement retarder drying while VPM models hydrothermal $\alpha$-HH calcination) |
+| **B5** | **[VPM_ree_extraction: Rare Earth Element Acid Leaching](vpm_b5_PG-REEextract_ree_extraction.md)** | `PG-REEextract` | `REEExtractionPathway` (`REEExtractionVPM`) |
+| **B6** | **[VPM_soil_amendment: Agricultural & Saline-Alkali Soil Amendment](vpm_b6_PG-Soil_soil_amendment.md)** | `PG-Soil` | `SoilAmendmentPathway` (`vpm_class = None`, static agronomic model) |
+| **B7** | **[VPM_hap_hydrothermal: Mild Ammonium-Mediated PG-to-HAP Upcycling & Flue Gas Co-Capture](vpm_b7_PG-HAP_hydrothermal_upcycling.md)** | `PG-HAP` | Spec ready for `HAPHydrothermalPathway` / `HAPHydrothermalVPM` (8th pathway, mild $120\text{–}160^\circ\text{C}$ hydrothermal upcycling) |
 
 ---
 
