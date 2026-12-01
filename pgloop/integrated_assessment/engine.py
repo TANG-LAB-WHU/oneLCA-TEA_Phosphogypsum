@@ -26,8 +26,14 @@ class IntegratedAssessmentEngine:
         self,
         country: str = "China",
         mcda_method: str = "TOPSIS",
+        parameter_source: str = "database",
+        parameter_quantile: str = "median",
+        repository: Optional[Any] = None,
     ):
         self.country = country
+        self.parameter_source = parameter_source
+        self.parameter_quantile = parameter_quantile
+        self.repository = repository
         self.lca_engine = LCAEngine()
         self.tea_engine = TEAEngine(country=country)
         self.risk_aggregator = RiskAggregator()
@@ -40,6 +46,8 @@ class IntegratedAssessmentEngine:
         operating_conditions: Optional[Dict[str, Any]] = None,
         include_external: bool = True,
         include_uncertainty: bool = False,
+        parameter_source: Optional[Union[str, Dict[str, float]]] = None,
+        parameter_quantile: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Execute full multi-dimensional assessment of a single pathway.
@@ -50,12 +58,20 @@ class IntegratedAssessmentEngine:
             operating_conditions: Optional dynamic operating conditions for VPM simulation.
             include_external: Whether to calculate external environmental costs in TEA.
             include_uncertainty: Whether to calculate uncertainty metrics.
+            parameter_source: Override default parameter source ("database"|"default"|dict).
+            parameter_quantile: Override parameter quantile ("median"|"p50"|"mean"|"p10"|"p90").
 
         Returns:
-            Dictionary containing pathway metadata, LCA results, TEA results, VPM simulation, and Risk.
+            Dictionary containing pathway metadata, LCA results, TEA results, VPM simulation, Risk, and provenance.
         """
         if isinstance(pathway_or_code, str):
-            pathway = get_pathway(pathway_or_code)
+            pathway = get_pathway(
+                pathway_or_code,
+                country=self.country,
+                parameter_source=parameter_source if parameter_source is not None else self.parameter_source,
+                quantile=parameter_quantile if parameter_quantile is not None else self.parameter_quantile,
+                repository=self.repository,
+            )
         else:
             pathway = pathway_or_code
 
@@ -86,6 +102,7 @@ class IntegratedAssessmentEngine:
         ]
         agg_risk = self.risk_aggregator.aggregate(risk_scores)
 
+        param_sources = getattr(pathway, "parameter_sources", {})
         return {
             "pathway_code": pathway.code,
             "pathway_name": pathway.name,
@@ -113,6 +130,13 @@ class IntegratedAssessmentEngine:
                 "overall_score": agg_risk.overall_score,
                 "overall_level": agg_risk.overall_level.name,
                 "risk_adjusted_discount_rate": agg_risk.risk_adjusted_discount_rate,
+            },
+            "data_provenance": {
+                "parameter_quantile": getattr(pathway, "parameter_quantile", "default"),
+                "literature_parameter_count": sum(1 for v in param_sources.values() if v == "literature"),
+                "default_parameter_count": sum(1 for v in param_sources.values() if v == "default"),
+                "parameter_sources": dict(param_sources),
+                "background_lci": lca_res.metadata.get("background_sources", {}),
             },
         }
 

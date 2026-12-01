@@ -98,6 +98,15 @@ PATHWAY_MAPPING_RULES: dict[str, dict[str, list[tuple[str, Callable[[float], flo
         "clinker_yield": [("process_yield_fraction", _identity)],
         "moisture_fraction": [("moisture_fraction", _identity)],
     },
+    "PG-HAP": {
+        "dap_kg_per_t": [("dap_kg_per_t", _identity)],
+        "ammonia_kg_per_t": [("ammonia_kg_per_t", _identity)],
+        "process_water_m3_per_t": [("process_water_m3_per_t", _identity)],
+        "electricity_kwh_per_t": [("electricity_kwh_per_t", _identity)],
+        "steam_mj_per_t": [("steam_mj_per_t", _identity)],
+        "hap_yield": [("process_yield_fraction", _identity)],
+        "ammonium_sulfate_yield": [("process_yield_fraction", _identity)],
+    },
 }
 
 PARAMETER_UNITS: dict[str, str] = {
@@ -633,7 +642,8 @@ def _build_pathway_profiles(global_samples: dict[str, list[float]]) -> dict[str,
         gap_filler = None
 
     for pathway_code, pathway_cls in PATHWAYS.items():
-        pathway = pathway_cls()
+        # Always instantiate with hardcoded defaults to avoid circular self-reads from an older DB
+        pathway = pathway_cls(parameter_source="default")
         defaults = pathway.parameters
         mapping_rules = PATHWAY_MAPPING_RULES.get(pathway_code, {})
 
@@ -654,6 +664,9 @@ def _build_pathway_profiles(global_samples: dict[str, list[float]]) -> dict[str,
                 stat = _stats(inferred_values, unit=unit)
                 parameters[parameter_name] = {
                     "value": stat["median"],
+                    "mean": stat["mean"],
+                    "p10": stat["p10"],
+                    "p90": stat["p90"],
                     "range": [stat["min"], stat["max"]],
                     "sample_count": stat["sample_count"],
                     "default_value": default_value,
@@ -689,6 +702,9 @@ def _build_pathway_profiles(global_samples: dict[str, list[float]]) -> dict[str,
                         )
                         parameters[parameter_name] = {
                             "value": pred_res.predicted_value,
+                            "mean": pred_res.predicted_value,
+                            "p10": low,
+                            "p90": high,
                             "range": [low, high],
                             "sample_count": 0,
                             "default_value": default_value,
@@ -712,6 +728,9 @@ def _build_pathway_profiles(global_samples: dict[str, list[float]]) -> dict[str,
             if not pred_used:
                 parameters[parameter_name] = {
                     "value": default_value,
+                    "mean": default_value,
+                    "p10": default_value,
+                    "p90": default_value,
                     "range": [default_value, default_value],
                     "sample_count": 0,
                     "default_value": default_value,
@@ -735,13 +754,32 @@ def _build_pathway_profiles(global_samples: dict[str, list[float]]) -> dict[str,
     return pathways_output
 
 
+def _collect_raw_provenance_records(
+    json_files: list[Path],
+) -> list[tuple[str, str, float, str | None]]:
+    """Collect paper-level `(source_file, global_param, normalized_value, unit)` records."""
+    records: list[tuple[str, str, float, str | None]] = []
+    for json_path in json_files:
+        record = _safe_json_load(json_path)
+        if not record:
+            continue
+        metric_values = extract_metrics_from_record(record)
+        for key, values in metric_values.items():
+            unit = PARAMETER_UNITS.get(key)
+            for value in values:
+                if math.isfinite(value):
+                    records.append((json_path.name, key, float(value), unit))
+    return records
+
+
 def build_parameter_ranges_from_extracted(
     extracted_dir: Path,
     output_dir: Path,
     limit: int | None = None,
 ) -> dict[str, Any]:
     """
-    Build parameter ranges from extracted JSON files and save report files.
+    Build parameter ranges from extracted JSON files, save JSON report files,
+    and atomically sync the embedded SQLite ParameterRepository.
 
     Returns:
         A summary dict with generated file paths and high-level statistics.
@@ -752,6 +790,7 @@ def build_parameter_ranges_from_extracted(
         json_files = json_files[:limit]
 
     global_samples, sources, valid_docs = _collect_global_samples(json_files)
+    raw_records = _collect_raw_provenance_records(json_files)
     global_report = _build_global_parameter_report(global_samples, sources)
     pathway_profiles = _build_pathway_profiles(global_samples)
 
@@ -759,6 +798,7 @@ def build_parameter_ranges_from_extracted(
     range_report_path = output_dir / "parameter_ranges.json"
     pathway_profile_path = output_dir / "pathway_parameter_profiles.json"
     pathway_distribution_path = output_dir / "pathway_parameter_distributions.json"
+    sqlite_db_path = output_dir / "parameter_repo.sqlite"
 
     range_report_payload = {
         "generated_at": generated_at,
@@ -800,6 +840,17 @@ def build_parameter_ranges_from_extracted(
             ensure_ascii=False,
         )
 
+    from pgloop.knowledge.repository import ParameterRepository
+
+    repo = ParameterRepository(db_path=sqlite_db_path)
+    repo.sync_from_pipeline(
+        raw_records=raw_records,
+        pathway_profiles=pathway_profiles,
+        source_file_count=len(json_files),
+        valid_document_count=valid_docs,
+        generated_at=generated_at,
+    )
+
     return {
         "source_file_count": len(json_files),
         "valid_document_count": valid_docs,
@@ -808,5 +859,6 @@ def build_parameter_ranges_from_extracted(
             "ranges": str(range_report_path),
             "profiles": str(pathway_profile_path),
             "distributions": str(pathway_distribution_path),
+            "sqlite_db": str(sqlite_db_path),
         },
     }

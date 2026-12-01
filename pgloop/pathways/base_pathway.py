@@ -7,7 +7,7 @@ Abstract base class for all treatment pathways.
 import copy
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Type
+from typing import Any, Dict, List, Optional, Type, Union
 
 from pgloop.lca.inventory import LifeCycleInventory
 
@@ -39,7 +39,15 @@ class BasePathway(ABC):
     # Optional Valorization Pathway Module (VPM) class for dynamic physics/kinetics modeling
     vpm_class: Optional[Type[Any]] = None
 
-    def __init__(self, country: str = "global", year: int = 2024, capacity_tonnes: float = 100000):
+    def __init__(
+        self,
+        country: str = "global",
+        year: int = 2024,
+        capacity_tonnes: float = 100000,
+        parameter_source: Union[str, Dict[str, float]] = "database",
+        quantile: str = "median",
+        repository: Optional[Any] = None,
+    ):
         """
         Initialize pathway.
 
@@ -47,12 +55,58 @@ class BasePathway(ABC):
             country: Country context for costs
             year: Reference year
             capacity_tonnes: Annual capacity in tonnes
+            parameter_source: "database" (load literature params from ParameterRepository with
+                default fallback), "default" (hardcoded defaults only), or a dict of overrides.
+            quantile: Statistic/quantile to pull from ParameterRepository ("median"|"p50"|"mean"|"p10"|"p90").
+            repository: Optional ParameterRepository instance (primarily for testing or custom DB paths).
         """
         self.country = country
         self.year = year
         self.capacity = capacity_tonnes
-        self.parameters = self._default_parameters()
+        self.parameter_source_mode = parameter_source if isinstance(parameter_source, str) else "user_override"
+        self.parameter_quantile = quantile
+        self._repository = repository
+        defaults = self._default_parameters()
+        self.parameters = dict(defaults)
+        self.parameter_sources: Dict[str, str] = {k: "default" for k in defaults}
+
+        if parameter_source == "database":
+            self._inject_from_repository(quantile=quantile)
+        elif isinstance(parameter_source, dict):
+            for k, v in parameter_source.items():
+                if k in self.parameters:
+                    self.parameters[k] = v
+                    self.parameter_sources[k] = "user_override"
+
         self.inventory = self._build_inventory()
+
+    def _get_repository(self) -> Optional[Any]:
+        if self._repository is not None:
+            return self._repository
+        try:
+            from pgloop.knowledge.repository import ParameterRepository
+
+            repo = ParameterRepository()
+            if repo.exists():
+                self._repository = repo
+                return repo
+        except Exception:
+            return None
+        return None
+
+    def _inject_from_repository(self, quantile: str = "median") -> None:
+        """Override default pathway parameters with literature values from ParameterRepository."""
+        repo = self._get_repository()
+        if repo is None or not repo.exists():
+            return
+        try:
+            db_params = repo.get_pathway_parameters(self.code, stat=quantile, include_fallback=False)
+        except Exception:
+            return
+        for k, v in db_params.items():
+            if k in self.parameters:
+                self.parameters[k] = v
+                self.parameter_sources[k] = "literature"
 
     @property
     @abstractmethod
@@ -135,19 +189,30 @@ class BasePathway(ABC):
     def get_parameter_distributions(self) -> Dict[str, Dict]:
         """
         Get parameter distributions for uncertainty analysis.
-
-        Returns:
-            Dict mapping parameter to distribution spec
+        Prefers empirical/Pedigree distributions from ParameterRepository when available,
+        falling back to a ±20% triangular distribution for parameters without literature data.
         """
-        distributions = {}
+        repo_dists: Dict[str, Dict[str, Any]] = {}
+        if self.parameter_source_mode == "database":
+            repo = self._get_repository()
+            if repo is not None and repo.exists():
+                try:
+                    repo_dists = repo.get_uncertainty_distributions(self.code, include_fallback=False)
+                except Exception:
+                    repo_dists = {}
+
+        distributions: Dict[str, Dict[str, Any]] = {}
         for param, value in self.parameters.items():
-            # Default: triangular distribution ±20%
-            distributions[param] = {
-                "type": "triangular",
-                "min": value * 0.8,
-                "mode": value,
-                "max": value * 1.2,
-            }
+            if param in repo_dists:
+                distributions[param] = dict(repo_dists[param])
+            else:
+                distributions[param] = {
+                    "type": "triangular",
+                    "min": value * 0.8,
+                    "mode": value,
+                    "max": value * 1.2,
+                    "source": "default_20pct",
+                }
         return distributions
 
     def get_cost_distributions(self) -> Dict[str, Dict]:
@@ -178,6 +243,8 @@ class BasePathway(ABC):
             "country": self.country,
             "year": self.year,
             "capacity_tonnes": self.capacity,
+            "parameter_quantile": self.parameter_quantile,
+            "parameter_sources": self.parameter_sources,
             "parameters": self.parameters,
             "inventory": self.inventory.to_dict(),
         }

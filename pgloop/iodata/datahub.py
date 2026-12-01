@@ -38,6 +38,7 @@ class DataHub:
     PROCESSED_LIGHTRAG_DB: Path = PROCESSED_DIR / "lightrag_db"
     PROCESSED_RAGANYTHING_DB: Path = PROCESSED_DIR / "raganything_db"
     PROCESSED_PARAMETER_RANGES: Path = PROCESSED_DIR / "parameter_ranges"
+    PARAMETER_REPO_DB: Path = PROCESSED_PARAMETER_RANGES / "parameter_repo.sqlite"
     PROCESSED_DYNAMIC_ASSESSMENT: Path = PROCESSED_DIR / "dynamic_assessment"
     TELEMETRY_DB: Path = PROCESSED_DIR / "telemetry.db"
 

@@ -25,11 +25,18 @@ from pgloop.chemicals.registry import get_chemical
 from pgloop.decision.benefit_compensation import BenefitCompensationModel
 from pgloop.decision.optimizer.reverse_design import ReverseDesignOptimizer
 from pgloop.decision.scenario import MARKET_SCENARIOS, ScenarioAnalyzer
+from pgloop.iodata.datahub import DataHub
 from pgloop.knowledge.lightrag_engine import LIGHTRAG_AVAILABLE, LightRAGEngine
+from pgloop.knowledge.repository import ParameterRepository
 from pgloop.uncertainty.chain_sampling import MetropolisHastings
 
 # Initialize computational engines globally to reuse them across tool calls
-assessment_engine = IntegratedAssessmentEngine(country="China")
+parameter_repository = ParameterRepository()
+assessment_engine = IntegratedAssessmentEngine(
+    country="China",
+    parameter_source="database",
+    repository=parameter_repository,
+)
 lca_engine = assessment_engine.lca_engine
 tea_engine = assessment_engine.tea_engine
 risk_aggregator = assessment_engine.risk_aggregator
@@ -58,10 +65,11 @@ def get_available_pathways() -> str:
 
 
 def _get_fallback_literature_context(query: str) -> str:
-    """Provide authoritative domain literature facts when offline embedding server is unmounted."""
+    """Provide offline domain literature summary with explicit fallback status tag."""
     q_lower = query.lower()
     sections = [
-        "### Phosphogypsum (PG) Scientific Knowledge Base (Synthesis from 70+ peer-reviewed papers):",
+        "[DATA_MODE: fallback_offline_synthesis] (Live LightRAG server offline; returning built-in domain summary)",
+        "### Phosphogypsum (PG) Scientific Knowledge Base (Offline Synthesis):",
         "- **General Composition**: PG is primarily composed of dihydrate gypsum (CaSO4·2H2O ~90-95%), with impurities of residual phosphate (0.5-2.0% P2O5), fluoride (0.5-1.5% F), and trace organic matter.",
     ]
     if any(k in q_lower for k in ["cement", "clinker", "水泥", "熟料"]):
@@ -93,7 +101,7 @@ def search_literature(query: str, mode: str = "hybrid") -> str:
         mode: The query mode (default: "hybrid", other options: "local", "global", "mix").
 
     Returns:
-        The text answer containing retrieved facts and citations.
+        The text answer containing retrieved facts, citations, and live/fallback mode tag.
     """
     if not rag_engine:
         return _get_fallback_literature_context(query)
@@ -102,10 +110,10 @@ def search_literature(query: str, mode: str = "hybrid") -> str:
         print(f"\n[Tool Execution] Searching literature for: '{query}'...")
         result = rag_engine.query(query, mode=mode)
         if result and getattr(result, "answer", None):
-            return result.answer
+            return f"[DATA_MODE: live_lightrag]\n{result.answer}"
         return _get_fallback_literature_context(query)
     except Exception as e:
-        print(f"[Tool Notice] GraphRAG dynamic query offline ({e}); using verified literature synthesis.")
+        print(f"[Tool Notice] GraphRAG dynamic query offline ({e}); using offline literature synthesis.")
         return _get_fallback_literature_context(query)
 
 
@@ -159,6 +167,8 @@ def calculate_lca_tea(pathway_code: str) -> str:
             "module_id": vpm_raw.get("vpm_id"),
         }
 
+        provenance = res.get("data_provenance", {})
+        lit_count = provenance.get("literature_parameter_count", 0)
         result_dict = {
             "pathway_code": res["pathway_code"],
             "pathway_name": res["pathway_name"],
@@ -168,6 +178,12 @@ def calculate_lca_tea(pathway_code: str) -> str:
             "TEA_Metrics": clean_tea,
             "VPM_Kinetics": clean_vpm,
             "Risk_Assessment": clean_risk,
+            "Data_Provenance": {
+                "data_mode": "literature_repository" if lit_count > 0 else "fallback_pathway_defaults",
+                "parameter_quantile": provenance.get("parameter_quantile", "median"),
+                "literature_parameter_count": lit_count,
+                "default_parameter_count": provenance.get("default_parameter_count", 0),
+            },
         }
         return json.dumps(result_dict, indent=2, ensure_ascii=False)
     except Exception as e:
@@ -210,7 +226,12 @@ def run_market_robustness_scenario(pathway_code: str) -> str:
     """
     try:
         print(f"\n[Tool Execution] Running market robustness for: '{pathway_code}'...")
-        pathway = get_pathway(pathway_code)
+        pathway = get_pathway(
+            pathway_code,
+            country=assessment_engine.country,
+            parameter_source="database",
+            repository=parameter_repository,
+        )
         analyzer = ScenarioAnalyzer(lca_engine, tea_engine)
 
         robustness = analyzer.quick_robustness_check(
@@ -224,6 +245,64 @@ def run_market_robustness_scenario(pathway_code: str) -> str:
         return f"Error running scenario analysis: {str(e)}"
 
 
+def _select_reverse_design_bounds(
+    pathway_code: str, base_pathway: Any
+) -> tuple[Dict[str, tuple[float, float]], str]:
+    """Select physical search bounds from ParameterRepository or pathway ±20% defaults."""
+    repo_bounds = (
+        parameter_repository.get_parameter_bounds(pathway_code, include_fallback=False)
+        if parameter_repository.exists()
+        else {}
+    )
+    priority_keys = [
+        "coal_reducing_kg_per_t",
+        "coal_heating_kg_per_t",
+        "drying_energy_mj_per_t",
+        "electricity_kwh_per_t",
+        "steam_mj_per_t",
+        "h2so4_kg_per_t",
+        "ammonia_kg_per_t",
+        "usable_fraction",
+        "sulfuric_acid_yield",
+        "leaching_efficiency",
+    ]
+    selected: Dict[str, tuple[float, float]] = {}
+    used_repo = False
+
+    for key in priority_keys:
+        if key not in base_pathway.parameters:
+            continue
+        if key in repo_bounds:
+            selected[key] = repo_bounds[key]
+            used_repo = True
+        else:
+            val = float(base_pathway.parameters[key])
+            if val > 0:
+                lo, hi = round(val * 0.8, 6), round(val * 1.2, 6)
+                if key.endswith(("fraction", "yield", "efficiency", "ratio")):
+                    hi = min(1.0, hi)
+                if hi > lo:
+                    selected[key] = (lo, hi)
+        if len(selected) >= 2:
+            break
+
+    if not selected:
+        for key, val in base_pathway.parameters.items():
+            if isinstance(val, (int, float)) and val > 0:
+                selected[key] = (round(val * 0.8, 6), round(val * 1.2, 6))
+                if len(selected) >= 2:
+                    break
+
+    # Always include VPM operating temperature window for dynamic kinetics coupling
+    if pathway_code in {"PG-SulfurAcid", "PG-CementProd"}:
+        selected["temperature_c"] = (900.0, 1300.0)
+    else:
+        selected["temperature_c"] = (25.0, 120.0)
+
+    bounds_source = "literature_repository" if used_repo else "fallback_pathway_defaults"
+    return selected, bounds_source
+
+
 def optimize_reverse_design(
     pathway_code: str = "PG-SulfurAcid",
     target_gwp_max: float = 120.0,
@@ -231,9 +310,8 @@ def optimize_reverse_design(
     n_iterations: int = 15,
 ) -> str:
     """
-    Perform Bayesian Reverse Design Optimization for a phosphogypsum treatment pathway.
-    Back-calculates the required process parameters (e.g., kiln operating temperature, solid-to-liquid ratio, reagent ratio)
-    needed to meet target environmental (GWP max) and economic (NPV min) constraints.
+    Perform Bayesian Reverse Design Optimization for a phosphogypsum treatment pathway
+    backed by the real IntegratedAssessmentEngine (LCA + TEA + VPM) and ParameterRepository bounds.
 
     Args:
         pathway_code: Code of the pathway (e.g., "PG-SulfurAcid", "PG-CementProd", "PG-REEextract"). Default "PG-SulfurAcid".
@@ -242,27 +320,35 @@ def optimize_reverse_design(
         n_iterations: Number of Bayesian optimization search iterations. Default 15.
 
     Returns:
-        JSON string containing optimal process parameters, surrogate sensitivities, and constraint satisfaction status.
+        JSON string containing optimal process parameters, real engine metrics, sensitivities, and data provenance.
     """
     try:
         print(f"\n[Tool Execution] Running Bayesian Reverse Design for '{pathway_code}'...")
+        base_pathway = get_pathway(
+            pathway_code,
+            country=assessment_engine.country,
+            parameter_source="database",
+            repository=parameter_repository,
+        )
+        bounds, bounds_source = _select_reverse_design_bounds(pathway_code, base_pathway)
 
-        # Construct forward surrogate physics evaluator tailored to pathway
         def process_evaluator(params: Dict[str, float]) -> Dict[str, float]:
-            temp = params.get("temperature_c", 1100.0)
-            ratio = params.get("reagent_ratio", 1.0)
-            heat_mj = params.get("heat_duty_mj", 2500.0)
-
-            # Physics-informed surrogate relations
-            gwp = 250.0 - 0.12 * (temp - 1000.0) + 40.0 * ratio + 0.02 * heat_mj
-            npv = -80.0 + 0.18 * (temp - 1000.0) - 25.0 * ratio + 0.05 * heat_mj
-            return {"gwp": float(gwp), "npv": float(npv)}
-
-        bounds = {
-            "temperature_c": (900.0, 1300.0),
-            "reagent_ratio": (0.5, 2.0),
-            "heat_duty_mj": (1500.0, 3500.0),
-        }
+            pathway_overrides = {
+                k: float(v) for k, v in params.items() if k in base_pathway.parameters
+            }
+            op_conds = {
+                k: float(v) for k, v in params.items() if k not in base_pathway.parameters
+            }
+            candidate = (
+                base_pathway.copy_with_parameters(pathway_overrides)
+                if pathway_overrides
+                else base_pathway
+            )
+            res = assessment_engine.assess(candidate, operating_conditions=op_conds)
+            return {
+                "gwp": float(res["lca"]["impacts"].get("climate_change", 0.0)),
+                "npv": float(res["tea"].get("npv", 0.0)),
+            }
 
         constraints = {
             "gwp": {"type": "max", "value": float(target_gwp_max)},
@@ -279,6 +365,9 @@ def optimize_reverse_design(
 
         output = {
             "pathway_code": pathway_code,
+            "evaluator_mode": "real_integrated_assessment_engine",
+            "bounds_source": bounds_source,
+            "parameter_bounds": {k: list(v) for k, v in bounds.items()},
             "target_constraints": constraints,
             "constraints_satisfied": result["constraints_satisfied"],
             "optimal_parameters": result["best_parameters"],
@@ -308,15 +397,17 @@ def optimize_benefit_compensation(
     try:
         print(f"\n[Tool Execution] Calculating Benefit Compensation for '{pathway_code}'...")
 
-        # Baseline stack disposal impacts vs treatment pathway impacts
-        stack_pathway = get_pathway("PG-Stack")
-        active_pathway = get_pathway(pathway_code)
+        stack_pathway = get_pathway(
+            "PG-Stack", country=assessment_engine.country, repository=parameter_repository
+        )
+        active_pathway = get_pathway(
+            pathway_code, country=assessment_engine.country, repository=parameter_repository
+        )
 
         stack_lca = lca_engine.calculate(stack_pathway, functional_unit_value=1.0)
         active_lca = lca_engine.calculate(active_pathway, functional_unit_value=1.0)
         active_tea = tea_engine.calculate(active_pathway, functional_unit_value=1.0)
 
-        # Calculate avoided environmental damages using shadow pricing
         avoided_damage = benefit_model.calculate_avoided_damage(
             baseline_impacts=stack_lca.impacts,
             pathway_impacts=active_lca.impacts,
@@ -343,44 +434,78 @@ def calibrate_process_parameters(
     n_samples: int = 1000,
 ) -> str:
     """
-    Run Bayesian Markov Chain Monte Carlo (MCMC) sampling (Metropolis-Hastings) to calibrate parameter distributions
-    and quantify uncertainty intervals (posterior means, standard deviations, and 95% credible intervals).
+    Run Bayesian Markov Chain Monte Carlo (MCMC) sampling (Metropolis-Hastings) using real
+    literature/pathway prior distributions from ParameterRepository to quantify posterior
+    means, standard deviations, and 95% credible intervals.
 
     Args:
         pathway_code: Code of the pathway (e.g., "PG-CementProd", "PG-REEextract", "PG-Stack"). Default "PG-CementProd".
         n_samples: Number of MCMC posterior samples to draw. Default 1000.
 
     Returns:
-        JSON string containing posterior parameter means, standard deviations, and 95% credible bounds.
+        JSON string containing posterior parameter means, standard deviations, 95% credible bounds, and prior provenance.
     """
     try:
         print(f"\n[Tool Execution] Running MCMC Uncertainty Calibration for '{pathway_code}'...")
+        pathway = get_pathway(
+            pathway_code,
+            country=assessment_engine.country,
+            parameter_source="database",
+            repository=parameter_repository,
+        )
+        all_dists = pathway.get_parameter_distributions()
 
-        # Define prior log probability and likelihood
+        preferred = [
+            "moisture_fraction",
+            "moisture_content",
+            "usable_fraction",
+            "sulfuric_acid_yield",
+            "leaching_efficiency",
+            "electricity_kwh_per_t",
+            "drying_energy_mj_per_t",
+        ]
+        chosen_names: List[str] = []
+        for k in preferred:
+            spec = all_dists.get(k)
+            if spec and spec.get("max", 0) > spec.get("min", 0):
+                chosen_names.append(k)
+            if len(chosen_names) >= 2:
+                break
+        if not chosen_names:
+            for k, spec in all_dists.items():
+                if spec.get("max", 0) > spec.get("min", 0):
+                    chosen_names.append(k)
+                if len(chosen_names) >= 2:
+                    break
+
+        specs = [all_dists[k] for k in chosen_names]
+        lows = np.array([float(s["min"]) for s in specs], dtype=float)
+        highs = np.array([float(s["max"]) for s in specs], dtype=float)
+        modes = np.array([float(s["mode"]) for s in specs], dtype=float)
+        sigmas = np.maximum((highs - lows) / 4.0, 1e-4)
+
         def log_prob(theta: np.ndarray) -> float:
-            # theta: [moisture_content (0.10-0.30), conversion_yield (0.80-0.98)]
-            moisture, yield_val = theta[0], theta[1]
-            if not (0.05 <= moisture <= 0.40 and 0.70 <= yield_val <= 1.0):
+            if np.any(theta < lows) or np.any(theta > highs):
                 return -np.inf
+            return float(-0.5 * np.sum(((theta - modes) / sigmas) ** 2))
 
-            # Log likelihood against observed industrial pilot data
-            obs_moisture = 0.18
-            obs_yield = 0.92
-            ll = -0.5 * (((moisture - obs_moisture) / 0.03) ** 2 + ((yield_val - obs_yield) / 0.04) ** 2)
-            return float(ll)
-
+        proposal_cov = np.diag((sigmas * 0.35) ** 2)
         sampler = MetropolisHastings(
             log_prob_fn=log_prob,
-            parameter_names=["moisture_fraction", "conversion_yield"],
-            initial_state=np.array([0.20, 0.88]),
-            proposal_cov=np.eye(2) * 0.001,
+            parameter_names=chosen_names,
+            initial_state=modes.copy(),
+            proposal_cov=proposal_cov,
         )
 
-        mcmc_res = sampler.sample(n_samples=int(n_samples), warmup=200)
+        mcmc_res = sampler.sample(n_samples=int(n_samples), warmup=min(200, max(50, int(n_samples) // 5)))
         summary = mcmc_res.summary()
 
+        prior_sources = {k: all_dists[k].get("source", "default_20pct") for k in chosen_names}
+        has_lit = any(str(v).startswith("literature") for v in prior_sources.values())
         output = {
             "pathway_code": pathway_code,
+            "data_mode": "literature_repository" if has_lit else "fallback_pathway_defaults",
+            "prior_sources": prior_sources,
             "samples_generated": int(n_samples),
             "posterior_means": summary["means"],
             "posterior_stds": summary["stds"],
@@ -400,15 +525,16 @@ def predict_crystal_properties(chemical_name: str = "gypsum") -> str:
         chemical_name: Name of the chemical or mineral phase (e.g., "gypsum", "anhydrite", "calcium_sulfate", "sulfuric_acid"). Default "gypsum".
 
     Returns:
-        JSON string containing chemical formula, molecular weight, density, CAS number, and physical properties.
+        JSON string containing chemical formula, molecular weight, density, CAS number, physical properties, and data_mode.
     """
     try:
         print(f"\n[Tool Execution] Querying crystal properties for '{chemical_name}'...")
         chem = get_chemical(chemical_name.strip())
         if not chem:
             return json.dumps({
+                "data_mode": "fallback_generalized",
                 "chemical_name": chemical_name,
-                "status": "Queried via Generalized Database",
+                "status": "Queried via Generalized Fallback",
                 "formula": "CaSO4·2H2O" if "gypsum" in chemical_name.lower() else "CaSO4",
                 "molecular_weight": 172.17 if "gypsum" in chemical_name.lower() else 136.14,
                 "density_kg_m3": 2320.0 if "gypsum" in chemical_name.lower() else 2960.0,
@@ -417,6 +543,7 @@ def predict_crystal_properties(chemical_name: str = "gypsum") -> str:
             }, indent=2, ensure_ascii=False)
 
         output = {
+            "data_mode": "registry_database",
             "name": chem.name,
             "formula": chem.formula,
             "cas_number": chem.cas_number,
@@ -440,13 +567,12 @@ def query_realtime_telemetry(metric_name: str = "all", limit: int = 5) -> str:
         limit: Number of latest telemetry records to retrieve. Default 5.
 
     Returns:
-        JSON string containing the latest live telemetry records with timestamps and sensor values.
+        JSON string containing telemetry records and explicit data_mode (live_database vs fallback_synthetic).
     """
     try:
         print(f"\n[Tool Execution] Querying live IoT telemetry (metric: {metric_name}, limit: {limit})...")
-        db_path = Path("datahub/processed/telemetry.db")
+        db_path = DataHub.TELEMETRY_DB
         if not db_path.exists():
-            # Return live simulated sensor feed matching industrial kiln conditions
             records = [
                 {
                     "timestamp": "2026-08-31T00:30:00Z",
@@ -473,7 +599,15 @@ def query_realtime_telemetry(metric_name: str = "all", limit: int = 5) -> str:
                     "status": "COMPLIANT",
                 },
             ]
-            return json.dumps({"source": "Edge-IoT-Stream (OPC-UA/MQTT)", "records": records}, indent=2, ensure_ascii=False)
+            return json.dumps(
+                {
+                    "data_mode": "fallback_synthetic",
+                    "source": "Simulated Edge-IoT-Stream (telemetry.db not mounted)",
+                    "records": records[: int(limit)],
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
 
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
@@ -488,7 +622,15 @@ def query_realtime_telemetry(metric_name: str = "all", limit: int = 5) -> str:
             {"timestamp": r[0], "device_id": r[1], "metric": r[2], "value": r[3], "unit": r[4]}
             for r in rows
         ]
-        return json.dumps({"source": "SQLite-WAL Telemetry Database", "records": records}, indent=2, ensure_ascii=False)
+        return json.dumps(
+            {
+                "data_mode": "live_database",
+                "source": "SQLite-WAL Telemetry Database",
+                "records": records,
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
     except Exception as e:
         return f"Error querying telemetry: {str(e)}"
 
