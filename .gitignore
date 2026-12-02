@@ -120,6 +120,7 @@ TODO_list/
 # slurm_jobs/logs/
 HELP_docs/
 help/
+help.md
 text.md
 
 # Local agent customizations / skills junction
