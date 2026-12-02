@@ -1,0 +1,126 @@
+=======================================================================
+Starting Slurm Job: PhosphogypsumBot_Agent (ID: 3948383)
+Node assigned:      n0531
+Submission dir:     /scratch/tangsiqi/liyi_folder/oneLCA-TEA_Phosphogypsum
+Start time:         Sun Nov  1 11:39:58 PM CST 2026
+=======================================================================
+Active workspace root: /scratch/tangsiqi/liyi_folder/oneLCA-TEA_Phosphogypsum
+Redirected HF_HOME caching registry to: /scratch/tangsiqi/huggingface_cache
+Configured offline TIKTOKEN_CACHE_DIR to: /home/tangsiqi/.cache/tiktoken
+Initializing Anaconda...
+Activating virtual environment...
+[Model Selection] Active Model ID: Qwen/Qwen3.8-Flash-Next
+[Model Selection] GGUF Weights:    /scratch/tangsiqi/ai_models/qwen/Qwen3.8-Flash-Next-Q8_0/Q8_0/Qwen3.8-Flash-Next-Q8_0-00001-of-00006.gguf
+[Info] Pure CPU partition (AMD EPYC with NUMA interleaving) detected...
+[Info] Configured CPU threads: 48 (generation), 64 (batch prompt prefill).
+[Info] Multimodal vision projector detected: /scratch/tangsiqi/ai_models/qwen/Qwen3.8-Flash-Next-Q8_0/mmproj-BF16.gguf
+Deploying backend server...
+Waiting for local model server to initialize and load weights (PID: 1080115)...
+............ [Loading weights: 60s, HTTP status: 503]
+............ [Loading weights: 120s, HTTP status: 503]
+............ [Loading weights: 180s, HTTP status: 503]
+............ [Loading weights: 240s, HTTP status: 503]
+............ [Loading weights: 300s, HTTP status: 503]
+............ [Loading weights: 360s, HTTP status: 503]
+... [Ready! Server responded HTTP 200]
+
+=======================================================================
+Local Qwen Model Server (Qwen/Qwen3.8-Flash-Next) is ONLINE and READY!
+Server Endpoint: http://127.0.0.1:11434/v1
+=======================================================================
+Launching PhosphogypsumBot Agent...
+[Default Benchmark Mode] Running phosphogypsum domain verification queries...
+
+================================================================================
+[Query 1] 👨‍🔬 研究员提问: 请列出当前支持的所有磷石膏综合利用技术路径代码与名称。
+================================================================================
+
+[PhosphogypsumBot] Analyzing intent & planning actions... (Model: Qwen/Qwen3.8-Flash-Next)
+[Agent Step 1] Calling Tool: get_available_pathways({})
+
+[PhosphogypsumBot] Tool collection finished at step 2; entering dedicated synthesis...
+
+[PhosphogypsumBot] Synthesizing final decision report (pure text generation mode)...
+[PhosphogypsumBot] Synthesis step 1: generated 0 chars, finish_reason: 'length', total: 0 chars
+[PhosphogypsumBot] Output incomplete (finish_reason='length'); triggering seamless continuation...
+[PhosphogypsumBot] Synthesis step 2: generated 0 chars, finish_reason: 'length', total: 0 chars
+[PhosphogypsumBot] Output incomplete (finish_reason='length'); triggering seamless continuation...
+[PhosphogypsumBot] Synthesis step 3: generated 0 chars, finish_reason: 'length', total: 0 chars
+
+[PhosphogypsumBot 回复]:
+
+
+
+================================================================================
+[Query 2] 👨‍🔬 研究员提问: 针对 PG-CementProd（磷石膏制水泥）和 PG-REEextract（磷石膏提取稀土）路径，分别计算 1 吨磷石膏处理下的 LCA 环境影响与 TEA 经济指标，并给出对比分析。
+================================================================================
+
+[PhosphogypsumBot] Analyzing intent & planning actions... (Model: Qwen/Qwen3.8-Flash-Next)
+[Agent Step 1] Calling Tool: calculate_lca_tea({"pathway_code":"PG-CementProd"})
+
+[Tool Execution] Calculating LCA/TEA for pathway: 'PG-CementProd'...
+[Agent Step 1] Calling Tool: calculate_lca_tea({"pathway_code":"PG-REEextract"})
+
+[Tool Execution] Calculating LCA/TEA for pathway: 'PG-REEextract'...
+[Agent Step 1] Calling Tool: search_literature({"query":"磷石膏制水泥联产硫酸钙 clinker 烧成温度 能耗 与 磷石膏稀土萃取 REE 浸取率 经济性 对比"})
+
+[Tool Execution] Searching literature for: '磷石膏制水泥联产硫酸钙 clinker 烧成温度 能耗 与 磷石膏稀土萃取 REE 浸取率 经济性 对比'...
+Reranked query failed (falling back to standard query): 'NoneType' object has no attribute 'split'
+
+[PhosphogypsumBot] Tool collection finished at step 2; entering dedicated synthesis...
+
+[PhosphogypsumBot] Synthesizing final decision report (pure text generation mode)...
+[PhosphogypsumBot] Synthesis step 1: generated 0 chars, finish_reason: 'length', total: 0 chars
+[PhosphogypsumBot] Output incomplete (finish_reason='length'); triggering seamless continuation...
+[PhosphogypsumBot] Synthesis step 2: generated 0 chars, finish_reason: 'length', total: 0 chars
+[PhosphogypsumBot] Output incomplete (finish_reason='length'); triggering seamless continuation...
+[PhosphogypsumBot] Synthesis step 3: generated 0 chars, finish_reason: 'length', total: 0 chars
+
+[PhosphogypsumBot 回复]:
+
+
+
+================================================================================
+[Query 3] 👨‍🔬 研究员提问: 在以渣定产政策下，综合考虑 TRL 熟化度、碳减排与经济回报，对所有路径进行多准则优选打分，推荐最具实施价值的方案。
+================================================================================
+
+[PhosphogypsumBot] Analyzing intent & planning actions... (Model: Qwen/Qwen3.8-Flash-Next)
+[Agent Step 1] Calling Tool: rank_all_pathways({})
+
+[Tool Execution] Ranking all pathways...
+[Agent Step 1] Calling Tool: search_literature({"query":"以渣定产政策下磷石膏资源化路径 TRL成熟度 碳减排 经济回报 多准则决策分析 MCDA","mode":"hybrid"})
+
+[Tool Execution] Searching literature for: '以渣定产政策下磷石膏资源化路径 TRL成熟度 碳减排 经济回报 多准则决策分析 MCDA'...
+Reranked query failed (falling back to standard query): 'NoneType' object has no attribute 'split'
+[Agent Step 2] Calling Tool: get_available_pathways({})
+[Agent Step 2] Calling Tool: search_literature({"query":"以渣定产 phosphogypsum stack disposal vs cement additive vs soil amendment consumption capacity utilization rate carbon footprint NPV","mode":"hybrid"})
+
+[Tool Execution] Searching literature for: '以渣定产 phosphogypsum stack disposal vs cement additive vs soil amendment consumption capacity utilization rate carbon footprint NPV'...
+Reranked query failed (falling back to standard query): 'NoneType' object has no attribute 'split'
+[Agent Step 3] Calling Tool: calculate_lca_tea({"pathway_code":"PG-Stack"})
+
+[Tool Execution] Calculating LCA/TEA for pathway: 'PG-Stack'...
+[Agent Step 3] Calling Tool: calculate_lca_tea({"pathway_code":"PG-Soil"})
+
+[Tool Execution] Calculating LCA/TEA for pathway: 'PG-Soil'...
+[Agent Step 3] Calling Tool: calculate_lca_tea({"pathway_code":"PG-CementProd"})
+
+[Tool Execution] Calculating LCA/TEA for pathway: 'PG-CementProd'...
+
+[PhosphogypsumBot] Synthesizing final decision report (pure text generation mode)...
+[PhosphogypsumBot] Synthesis step 1: generated 0 chars, finish_reason: 'length', total: 0 chars
+[PhosphogypsumBot] Output incomplete (finish_reason='length'); triggering seamless continuation...
+[PhosphogypsumBot] Synthesis step 2: generated 0 chars, finish_reason: 'length', total: 0 chars
+[PhosphogypsumBot] Output incomplete (finish_reason='length'); triggering seamless continuation...
+[PhosphogypsumBot] Synthesis step 3: generated 0 chars, finish_reason: 'length', total: 0 chars
+
+[PhosphogypsumBot 回复]:
+
+
+
+[Success] Complete decision report saved to: reports/agent_decision_report_3948383.md
+=======================================================================
+All autonomous queries completed successfully! (Job ID: 3948383)
+Finished at: Mon Nov  2 04:57:14 CST 2026
+=======================================================================
+[Trap] Terminating llama-server (PID: 1080115)...

@@ -1,0 +1,127 @@
+INFO: [] Loaded graph from datahub/processed/lightrag_db/graph_chunk_entity_relation.graphml with 24209 nodes, 32693 edges
+2026-11-02 02:26:11,584 [INFO] nano-vectordb: Load (24209, 2560) data
+2026-11-02 02:26:11,828 [INFO] nano-vectordb: Init {'embedding_dim': 2560, 'metric': 'cosine', 'storage_file': 'datahub/processed/lightrag_db/vdb_entities.json'} 24209 data
+2026-11-02 02:26:19,028 [INFO] nano-vectordb: Load (32693, 2560) data
+2026-11-02 02:26:19,349 [INFO] nano-vectordb: Init {'embedding_dim': 2560, 'metric': 'cosine', 'storage_file': 'datahub/processed/lightrag_db/vdb_relationships.json'} 32693 data
+2026-11-02 02:26:20,138 [INFO] nano-vectordb: Load (1597, 2560) data
+2026-11-02 02:26:20,148 [INFO] nano-vectordb: Init {'embedding_dim': 2560, 'metric': 'cosine', 'storage_file': 'datahub/processed/lightrag_db/vdb_chunks.json'} 1597 data
+INFO: Role LLM Configuration (initialized):
+INFO:  - extract: None/None, host=None, max_async=4, timeout=3600
+INFO:  - keyword: None/None, host=None, max_async=4, timeout=3600
+INFO:  - query: None/None, host=None, max_async=4, timeout=3600
+INFO:  - vlm: None/None, host=None, max_async=4, timeout=3600
+INFO: [] Process 1080640 KV load full_docs with 74 records
+INFO: [] Process 1080640 KV load text_chunks with 1597 records
+INFO: [] Process 1080640 KV load full_entities with 74 records
+INFO: [] Process 1080640 KV load full_relations with 74 records
+INFO: [] Process 1080640 KV load entity_chunks with 24209 records
+INFO: [] Process 1080640 KV load relation_chunks with 32693 records
+INFO: [] Process 1080640 KV load llm_response_cache with 4592 records
+INFO: [] Process 1080640 doc status load doc_status with 74 records
+INFO: keyword LLM func: 4 new workers initialized (Timeouts: Func: 3600s, Worker: 7200s, Health Check: 7215s)
+INFO:  == LLM cache == saving: hybrid:keywords:86d01df6b6c0469c39fc36906f5276c9
+INFO: Embedding func: 8 new workers initialized (Timeouts: Func: 30s, Worker: 60s, Health Check: 75s)
+2026-11-02 02:35:27,324 [INFO] openai._base_client: Retrying request to /embeddings in 0.423317 seconds
+2026-11-02 02:35:27,749 [INFO] openai._base_client: Retrying request to /embeddings in 0.929354 seconds
+2026-11-02 02:35:28,685 [INFO] openai._base_client: Retrying request to /embeddings in 0.471107 seconds
+2026-11-02 02:35:29,158 [INFO] openai._base_client: Retrying request to /embeddings in 0.874816 seconds
+2026-11-02 02:35:30,036 [INFO] openai._base_client: Retrying request to /embeddings in 0.381186 seconds
+2026-11-02 02:35:30,419 [INFO] openai._base_client: Retrying request to /embeddings in 0.888496 seconds
+2026-11-02 02:35:31,310 [INFO] openai._base_client: Retrying request to /embeddings in 0.490648 seconds
+2026-11-02 02:35:31,802 [INFO] openai._base_client: Retrying request to /embeddings in 0.814138 seconds
+ERROR: Embedding func: Error in decorated function for task 22719929739264_7327468.455722614: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+WARNING: Failed to batch pre-compute embeddings: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+INFO: Query nodes: Phosphogypsum, Cement, Calcium sulfate, Clinker, Calcination temperature, Energy consumption, REE, Leaching rate, Economics (top_k:40, cosine:0.2)
+2026-11-02 02:35:32,620 [INFO] openai._base_client: Retrying request to /embeddings in 0.461347 seconds
+2026-11-02 02:35:33,106 [INFO] openai._base_client: Retrying request to /embeddings in 0.937446 seconds
+2026-11-02 02:35:34,047 [INFO] openai._base_client: Retrying request to /embeddings in 0.443618 seconds
+2026-11-02 02:35:34,492 [INFO] openai._base_client: Retrying request to /embeddings in 0.800574 seconds
+ERROR: Embedding func: Error in decorated function for task 22719929739264_7327473.752988806: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+ERROR: Query failed: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+2026-11-02 02:35:35,297 [INFO] openai._base_client: Retrying request to /embeddings in 0.411109 seconds
+2026-11-02 02:35:35,709 [INFO] openai._base_client: Retrying request to /embeddings in 0.821293 seconds
+2026-11-02 02:35:36,533 [INFO] openai._base_client: Retrying request to /embeddings in 0.415255 seconds
+2026-11-02 02:35:36,951 [INFO] openai._base_client: Retrying request to /embeddings in 0.812983 seconds
+2026-11-02 02:35:37,767 [INFO] openai._base_client: Retrying request to /embeddings in 0.453715 seconds
+2026-11-02 02:35:38,222 [INFO] openai._base_client: Retrying request to /embeddings in 0.942823 seconds
+2026-11-02 02:35:39,168 [INFO] openai._base_client: Retrying request to /embeddings in 0.411137 seconds
+2026-11-02 02:35:39,581 [INFO] openai._base_client: Retrying request to /embeddings in 0.857910 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153344128_7327476.429291324: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+WARNING: Failed to batch pre-compute embeddings: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+INFO: Query nodes: Phosphogypsum, Cement, Calcium sulfate, Clinker, Calcination temperature, Energy consumption, REE, Leaching rate, Economics (top_k:40, cosine:0.2)
+2026-11-02 02:35:40,442 [INFO] openai._base_client: Retrying request to /embeddings in 0.439639 seconds
+2026-11-02 02:35:40,883 [INFO] openai._base_client: Retrying request to /embeddings in 0.764449 seconds
+2026-11-02 02:35:41,651 [INFO] openai._base_client: Retrying request to /embeddings in 0.498639 seconds
+2026-11-02 02:35:42,151 [INFO] openai._base_client: Retrying request to /embeddings in 0.860710 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153344128_7327481.574702305: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+ERROR: Query failed: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+INFO:  == LLM cache == saving: hybrid:keywords:9937feb9002ff1e050494666fd7c18da
+2026-11-02 03:55:13,052 [INFO] openai._base_client: Retrying request to /embeddings in 0.406325 seconds
+2026-11-02 03:55:13,460 [INFO] openai._base_client: Retrying request to /embeddings in 0.954120 seconds
+2026-11-02 03:55:14,419 [INFO] openai._base_client: Retrying request to /embeddings in 0.407825 seconds
+2026-11-02 03:55:14,829 [INFO] openai._base_client: Retrying request to /embeddings in 0.915027 seconds
+2026-11-02 03:55:15,747 [INFO] openai._base_client: Retrying request to /embeddings in 0.457981 seconds
+2026-11-02 03:55:16,207 [INFO] openai._base_client: Retrying request to /embeddings in 0.929608 seconds
+2026-11-02 03:55:17,139 [INFO] openai._base_client: Retrying request to /embeddings in 0.431904 seconds
+2026-11-02 03:55:17,572 [INFO] openai._base_client: Retrying request to /embeddings in 0.975936 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153343936_7332254.18351936: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+WARNING: Failed to batch pre-compute embeddings: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+INFO: Query nodes: Phosphogypsum, TRL, MCDA, resource utilization pathways, carbon emission reduction, economic returns (top_k:40, cosine:0.2)
+2026-11-02 03:55:18,552 [INFO] openai._base_client: Retrying request to /embeddings in 0.489590 seconds
+2026-11-02 03:55:19,043 [INFO] openai._base_client: Retrying request to /embeddings in 0.776132 seconds
+2026-11-02 03:55:19,822 [INFO] openai._base_client: Retrying request to /embeddings in 0.414453 seconds
+2026-11-02 03:55:20,238 [INFO] openai._base_client: Retrying request to /embeddings in 0.870921 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153343936_7332259.684367534: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+ERROR: Query failed: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+2026-11-02 03:55:21,117 [INFO] openai._base_client: Retrying request to /embeddings in 0.447425 seconds
+2026-11-02 03:55:21,567 [INFO] openai._base_client: Retrying request to /embeddings in 0.757449 seconds
+2026-11-02 03:55:22,327 [INFO] openai._base_client: Retrying request to /embeddings in 0.496344 seconds
+2026-11-02 03:55:22,825 [INFO] openai._base_client: Retrying request to /embeddings in 0.957799 seconds
+2026-11-02 03:55:23,786 [INFO] openai._base_client: Retrying request to /embeddings in 0.396016 seconds
+2026-11-02 03:55:24,183 [INFO] openai._base_client: Retrying request to /embeddings in 0.903995 seconds
+2026-11-02 03:55:25,090 [INFO] openai._base_client: Retrying request to /embeddings in 0.409620 seconds
+2026-11-02 03:55:25,501 [INFO] openai._base_client: Retrying request to /embeddings in 0.790473 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153345856_7332262.249796857: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+WARNING: Failed to batch pre-compute embeddings: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+INFO: Query nodes: Phosphogypsum, TRL, MCDA, resource utilization pathways, carbon emission reduction, economic returns (top_k:40, cosine:0.2)
+2026-11-02 03:55:26,295 [INFO] openai._base_client: Retrying request to /embeddings in 0.496820 seconds
+2026-11-02 03:55:26,794 [INFO] openai._base_client: Retrying request to /embeddings in 0.751842 seconds
+2026-11-02 03:55:27,549 [INFO] openai._base_client: Retrying request to /embeddings in 0.430201 seconds
+2026-11-02 03:55:27,981 [INFO] openai._base_client: Retrying request to /embeddings in 0.892257 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153345856_7332267.427884437: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+ERROR: Query failed: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+INFO:  == LLM cache == saving: hybrid:keywords:487f63e437775f03b729374a2df4832d
+2026-11-02 04:08:36,969 [INFO] openai._base_client: Retrying request to /embeddings in 0.388387 seconds
+2026-11-02 04:08:37,358 [INFO] openai._base_client: Retrying request to /embeddings in 0.909217 seconds
+2026-11-02 04:08:38,271 [INFO] openai._base_client: Retrying request to /embeddings in 0.376216 seconds
+2026-11-02 04:08:38,649 [INFO] openai._base_client: Retrying request to /embeddings in 0.849690 seconds
+2026-11-02 04:08:39,501 [INFO] openai._base_client: Retrying request to /embeddings in 0.403410 seconds
+2026-11-02 04:08:39,906 [INFO] openai._base_client: Retrying request to /embeddings in 0.832097 seconds
+2026-11-02 04:08:40,741 [INFO] openai._base_client: Retrying request to /embeddings in 0.447355 seconds
+2026-11-02 04:08:41,190 [INFO] openai._base_client: Retrying request to /embeddings in 0.856752 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153340672_7333058.100986365: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+WARNING: Failed to batch pre-compute embeddings: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+INFO: Query nodes: Phosphogypsum stack disposal, Cement additive, Soil amendment, Consumption capacity utilization rate (top_k:40, cosine:0.2)
+2026-11-02 04:08:42,050 [INFO] openai._base_client: Retrying request to /embeddings in 0.439056 seconds
+2026-11-02 04:08:42,491 [INFO] openai._base_client: Retrying request to /embeddings in 0.801192 seconds
+2026-11-02 04:08:43,295 [INFO] openai._base_client: Retrying request to /embeddings in 0.411130 seconds
+2026-11-02 04:08:43,708 [INFO] openai._base_client: Retrying request to /embeddings in 0.959424 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153340672_7333063.18311519: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+ERROR: Query failed: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+2026-11-02 04:08:44,671 [INFO] openai._base_client: Retrying request to /embeddings in 0.407858 seconds
+2026-11-02 04:08:45,081 [INFO] openai._base_client: Retrying request to /embeddings in 0.785900 seconds
+2026-11-02 04:08:45,870 [INFO] openai._base_client: Retrying request to /embeddings in 0.489778 seconds
+2026-11-02 04:08:46,361 [INFO] openai._base_client: Retrying request to /embeddings in 0.823982 seconds
+2026-11-02 04:08:47,188 [INFO] openai._base_client: Retrying request to /embeddings in 0.404074 seconds
+2026-11-02 04:08:47,594 [INFO] openai._base_client: Retrying request to /embeddings in 0.910465 seconds
+2026-11-02 04:08:48,507 [INFO] openai._base_client: Retrying request to /embeddings in 0.416982 seconds
+2026-11-02 04:08:48,926 [INFO] openai._base_client: Retrying request to /embeddings in 0.864826 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153351232_7333065.804149572: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+WARNING: Failed to batch pre-compute embeddings: Embedding failed after batch retry. Failed inputs: 3/3; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=1: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}} | idx=2: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+INFO: Query nodes: Phosphogypsum stack disposal, Cement additive, Soil amendment, Consumption capacity utilization rate (top_k:40, cosine:0.2)
+2026-11-02 04:08:49,795 [INFO] openai._base_client: Retrying request to /embeddings in 0.412956 seconds
+2026-11-02 04:08:50,209 [INFO] openai._base_client: Retrying request to /embeddings in 0.961975 seconds
+2026-11-02 04:08:51,174 [INFO] openai._base_client: Retrying request to /embeddings in 0.498694 seconds
+2026-11-02 04:08:51,674 [INFO] openai._base_client: Retrying request to /embeddings in 0.790229 seconds
+ERROR: Embedding func: Error in decorated function for task 22719153351232_7333070.92717954: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
+ERROR: Query failed: Embedding failed after batch retry. Failed inputs: 1/1; idx=0: Error code: 501 - {'error': {'code': 501, 'message': 'This server does not support embeddings. Start it with `--embeddings`', 'type': 'not_supported_error'}}
