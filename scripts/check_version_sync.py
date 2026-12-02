@@ -19,11 +19,17 @@ def main() -> int:
     dashboard_text = (ROOT / "pgloop" / "visualization" / "dashboard.py").read_text(
         encoding="utf-8"
     )
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
 
     pyproject_version = extract_first(
         r'^version\s*=\s*"([^"]+)"',
         pyproject_text,
         "pyproject.toml",
+    )
+    bumpversion_current = extract_first(
+        r'^current_version\s*=\s*"([^"]+)"',
+        pyproject_text,
+        "pyproject.toml [tool.bumpversion]",
     )
     settings_version = extract_first(
         r'^\s*version:\s*"([^"]+)"',
@@ -34,6 +40,11 @@ def main() -> int:
         r'^__version__\s*=\s*"([^"]+)"',
         init_text,
         "pgloop/__init__.py",
+    )
+    readme_version = extract_first(
+        r"version-v([0-9]+\.[0-9]+\.[0-9]+)-green\.svg",
+        readme_text,
+        "README.md",
     )
 
     # dashboard.py either imports __version__ dynamically from pgloop or embeds a literal version
@@ -48,9 +59,11 @@ def main() -> int:
 
     versions = {
         "pyproject.toml": pyproject_version,
+        "pyproject.toml [tool.bumpversion]": bumpversion_current,
         "config/settings.yaml": settings_version,
         "pgloop/__init__.py": init_version,
         "pgloop/visualization/dashboard.py": dashboard_version,
+        "README.md": readme_version,
     }
 
     unique_versions = set(versions.values())
